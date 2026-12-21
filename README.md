@@ -244,7 +244,7 @@ All evaluation image sets (`256 × 256` 8-bit TIFF, `n = 1,000` slices per condi
 | Supplementary Figure | Zenodo Archive | Dataset | Evaluated Conditions | Metrics Included |
 | ----- | ----- | ----- | ----- | ----- |
 | **Supplementary Fig. 15c** | `Supplementary_Fig15_Kidney.zip` | OpenOrganelle mouse kidney (`jrc_mus-kidney`) | `ITK-cubic` interpolation, `3D-SRU-Net`, `vEMDiffuse-i` | Resolution ratio, FSIM, LPIPS (`n = 1,000` slices/method) |
-| **Supplementary Fig. 20b–c** | `supp_20_raw_image.zip` | OpenOrganelle mouse liver (`jrc_mus-liver`) | `vEMDiffuse-i` from `48, 56, 64, 72, 96 nm` axial resolutions | Uncertainty (panel b), FSIM (panel c) (`n = 1,000` slices/resolution) |
+| **Supplementary Fig. 20b–c** | `supp_20_raw_image.zip` | OpenOrganelle mouse liver (`jrc_mus-liver`) | `vEMDiffuse-i` from `48, 56, 64, 72, 96 nm` axial resolutions | FSIM (panel b), Uncertainty (panel c) (`n = 1,000` slices/resolution) |
 | **Supplementary Fig. 23c** | `Supplementary_Fig23_Kidney.zip` | OpenOrganelle mouse kidney (`jrc_mus-kidney`) | `ITK-cubic` interpolation, `CARE`, `vEMDiffuse-a` | Resolution ratio, FSIM, LPIPS (`n = 1,000` slices/method) |
 
 The `vEMDiffuse-i`, `vEMDiffuse-a`, and ground-truth (`GT`) test reconstructions were retrieved from our original 2023 project archives, while the baseline reconstructions (`ITK-cubic` interpolation, `3D-SRU-Net`, and `CARE`) on the `jrc_mus-kidney` test regions were regenerated using our publicly released baseline code (`./3D-SR-Unet` and `CSBDeep/CARE`) and the hyperparameters documented in the Supplementary Information. Direct per-slice evaluation across all conditions reproduces the same metric rankings, trends, and conclusions reported in the paper.
@@ -255,7 +255,7 @@ The `vEMDiffuse-i`, `vEMDiffuse-a`, and ground-truth (`GT`) test reconstructions
 
   <img src="assets/data_audit/supp15c_quantitative.png" alt="Supplementary Fig. 15c quantitative panels" width="850" />
 
-* **Supplementary Fig. 20b–c (`jrc_mus-liver`, reliability across 48–96 nm axial resolutions; b: Uncertainty value, c: FSIM):**
+* **Supplementary Fig. 20b–c (`jrc_mus-liver`, reliability across 48–96 nm axial resolutions; b: FSIM, c: Uncertainty value):**
 
   <img src="assets/data_audit/supp20bc_quantitative.png" alt="Supplementary Fig. 20b-c quantitative panels" width="680" />
 
@@ -343,4 +343,4 @@ To reproduce the reliability and uncertainty quantification across axial resolut
    ```
 
 3. **Compute slice-wise uncertainty (99th percentile of cross-run standard deviation):**
-   Normalize each reconstructed slice from each stochastic run to `[0, 1]`, compute the pixel-wise standard deviation across runs, and take the **99th percentile** of the standard deviation map as the slice's uncertainty value (Supplementary Fig. 20b). 
+   Normalize each reconstructed slice from each stochastic run to `[0, 1]`, compute the pixel-wise standard deviation across runs, and take the **99th percentile** of the standard deviation map as the slice's uncertainty value (Supplementary Fig. 20c). 
