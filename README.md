@@ -17,7 +17,7 @@ Should you have any questions regarding the code, please do not hesitate to cont
 ### Update:
 
 1. Experiments on anisotropic volumes with fewer layers (e.g., 128 layers) are now possible. Given our input size 256, we duplicate the anisotropic volume along the axial axis before proceeding with vEMDiffuse-a training. (15/08/2023)
-2. **Data Audit & Open Test Outputs**: We have openly released all reconstructed test images on Zenodo (https://zenodo.org/records/25378000), which can be used directly to reproduce the updated source data. Please refer to [Data Audit for vEMDiffuse](#data-audit-for-vemdiffuse) below for the full reproduction instructions.
+2. **Data Audit & Open Test Outputs**: We have openly released all reconstructed test images and updated per-slice quantitative metric CSVs on Zenodo (https://zenodo.org/records/25378000, DOI: `10.5281/zenodo.25378000`), which can be used directly to reproduce the updated source data. Please refer to [Data Audit and Reproducibility for vEMDiffuse](#data-audit-and-reproducibility-for-vemdiffuse-supplementary-figs-15c-20bc-and-23c) below for details.
 
 ### Dependency
 
@@ -235,15 +235,41 @@ python run.py -p test -c config/vEMDiffuse-i.json --gpu 0 -b 16 --path ./vEM_tes
 
 Adjust the model weight directory to where your best model weights are saved. 
 
-## Data Audit for vEMDiffuse
+## Data Audit and Reproducibility for vEMDiffuse (Supplementary Figs. 15c, 20b–c, and 23c)
 
-During a post-publication data audit, we identified a source data transfer error in the vEMDiffuse baseline comparisons on the OpenOrganelle mouse kidney dataset (`jrc_mus-kidney`, Supplementary Figs. 15 and 23) and have updated the corresponding source data. Below are the key steps to reproduce the comparisons between **vEMDiffuse-i**, **3D-SRU-Net**, and **CARE** on `jrc_mus-kidney` from scratch.
+During a post-publication audit of the Source Data files, we identified an error in the source data and plots for Supplementary Figs. 15c, 20b–c, and 23c (`supp15.csv`, `supp20.csv`, and `supp23.csv`). We have recomputed these tables and replotted the corresponding panels directly from the per-slice evaluation measurements on the reconstructed test images.
 
-We have openly released all test output images on Zenodo at https://zenodo.org/records/25378000, which contains all reconstructed test volumes needed to directly reproduce the newly uploaded source data.
+All evaluation image sets (`256 × 256` 8-bit TIFF, `n = 1,000` slices per condition) and the updated per-slice quantitative metric CSV files are publicly archived on Zenodo at https://zenodo.org/records/25378000 (DOI: `10.5281/zenodo.25378000`):
 
-### Step 1: Download, Crop, and Preprocess `jrc_mus-kidney`
+| Supplementary Figure | Zenodo Archive | Dataset | Evaluated Conditions | Metrics Included |
+| ----- | ----- | ----- | ----- | ----- |
+| **Supplementary Fig. 15c** | `Supplementary_Fig15_Kidney.zip` | OpenOrganelle mouse kidney (`jrc_mus-kidney`) | `ITK-cubic` interpolation, `3D-SRU-Net`, `vEMDiffuse-i` | Resolution ratio, FSIM, LPIPS (`n = 1,000` slices/method) |
+| **Supplementary Fig. 20b–c** | `supp_20_raw_image.zip` | OpenOrganelle mouse liver (`jrc_mus-liver`) | `vEMDiffuse-i` from `48, 56, 64, 72, 96 nm` axial resolutions | Uncertainty (panel b), FSIM (panel c) (`n = 1,000` slices/resolution) |
+| **Supplementary Fig. 23c** | `Supplementary_Fig23_Kidney.zip` | OpenOrganelle mouse kidney (`jrc_mus-kidney`) | `ITK-cubic` interpolation, `CARE`, `vEMDiffuse-a` | Resolution ratio, FSIM, LPIPS (`n = 1,000` slices/method) |
 
-Use [`prepare_kidney_audit_data.py`](prepare_kidney_audit_data.py) to stream the isotropic OpenOrganelle mouse kidney dataset (`jrc_mus-kidney`, 8 nm × 8 nm × 8 nm voxel size, [DOI: 10.25378/janelia.16913035.v1](https://doi.org/10.25378/janelia.16913035.v1)), crop strictly non-overlapping test and training subvolumes, and convert them into the exact input formats required by each model:
+The `vEMDiffuse-i`, `vEMDiffuse-a`, and ground-truth (`GT`) test reconstructions were retrieved from our original 2023 project archives, while the baseline reconstructions (`ITK-cubic` interpolation, `3D-SRU-Net`, and `CARE`) on the `jrc_mus-kidney` test regions were regenerated using our publicly released baseline code (`./3D-SR-Unet` and `CSBDeep/CARE`) and the hyperparameters documented in the Supplementary Information. Direct per-slice evaluation across all conditions reproduces the same metric rankings, trends, and conclusions reported in the paper.
+
+### Updated Quantitative Panels
+
+* **Supplementary Fig. 15c (`jrc_mus-kidney`, supervised isotropic reconstruction):**
+
+  <img src="assets/data_audit/supp15c_quantitative.png" alt="Supplementary Fig. 15c quantitative panels" width="850" />
+
+* **Supplementary Fig. 20b–c (`jrc_mus-liver`, reliability across 48–96 nm axial resolutions; b: Uncertainty value, c: FSIM):**
+
+  <img src="assets/data_audit/supp20bc_quantitative.png" alt="Supplementary Fig. 20b-c quantitative panels" width="680" />
+
+* **Supplementary Fig. 23c (`jrc_mus-kidney`, unsupervised isotropic reconstruction):**
+
+  <img src="assets/data_audit/supp23c_quantitative.png" alt="Supplementary Fig. 23c quantitative panels" width="850" />
+
+### Reproducing the `jrc_mus-kidney` Comparisons from Scratch
+
+Below are the complete steps to reproduce the comparisons between `vEMDiffuse-i`, `vEMDiffuse-a`, `3D-SRU-Net`, `CARE`, and `ITK-cubic` interpolation on `jrc_mus-kidney` (Supplementary Figs. 15 and 23) from scratch.
+
+#### Step 1: Download, Crop, and Preprocess `jrc_mus-kidney`
+
+Use [`prepare_kidney_audit_data.py`](prepare_kidney_audit_data.py) to stream the isotropic OpenOrganelle mouse kidney dataset (`jrc_mus-kidney`, `8 nm × 8 nm × 8 nm` voxel size, [DOI: 10.25378/janelia.16913035.v1](https://doi.org/10.25378/janelia.16913035.v1)), crop strictly non-overlapping test and training subvolumes, and convert them into the input formats required by each model:
 
 ```bash
 pip install s3fs zarr tifffile numpy
@@ -251,39 +277,79 @@ python prepare_kidney_audit_data.py --output_dir ./kidney_data --num_train 50000
 ```
 
 What this script generates:
-- **Raw test set** (`./kidney_data/raw/test/test_{0..4}.tif`): Crops **5 isotropic test subvolumes** (8 nm ground truth): 4 subvolumes of size `1024 × 1024 × 100` (X × Y × Z, centered and surrounding offsets `±1000` in X/Y and `±300` in Z), plus 1 subvolume of size `2048 × 2048 × 2048` at `s0[3750:3750 + 2048, 4550:4550 + 2048, 3450:3450 + 2048]`.
-- **Raw training set** (`./kidney_data/raw/train/{0..49999}.tif`): Randomly crops **50,000 isotropic training subvolumes** of size `256 × 256 × 12` (X × Y × Z) with **no spatial overlap** with the test subvolumes.
-- **Model-specific preprocessed inputs**:
-  - **vEMDiffuse-i**: 2D slice folders `./kidney_data/vemdiffuse/train/{0..49999}/{0..11}.tif` (for `vEMDiffuseTrainingDatasetPatches`) and 6× Z-downsampled 2D slice folders `./kidney_data/vemdiffuse/test/test_{0..4}/` (for `vEM_test_pre.recon_pre`).
-  - **3D-SRU-Net**: Directly uses the 3D TIFFs in `./kidney_data/raw/train/{0..49999}.tif` for training (`KidneySRUData`) and the 6× Z-downsampled 3D TIFFs in `./kidney_data/test_downsampled_6x/test_{0..4}.tif` for testing.
-  - **CARE**: 6× Z-downsampled anisotropic 3D TIFFs (8 nm × 8 nm × 48 nm) in `./kidney_data/care/train/{0..49999}.tif` for training and `./kidney_data/test_downsampled_6x/test_{0..4}.tif` for testing.
+
+* **Raw test set (`./kidney_data/raw/test/test_{0..4}.tif`):** Crops 5 isotropic test subvolumes (`8 nm` ground truth): 4 subvolumes of size `1024 × 1024 × 100` (`X × Y × Z`, centered and surrounding offsets `±1000` in X/Y and `±300` in Z), plus 1 subvolume of size `2048 × 2048 × 2048` at `s0[3750:3750 + 2048, 4550:4550 + 2048, 3450:3450 + 2048]`.
+
+* **Raw training set (`./kidney_data/raw/train/{0..49999}.tif`):** Randomly crops 50,000 isotropic training subvolumes of size `256 × 256 × 12` (`X × Y × Z`) with no spatial overlap with the test subvolumes.
+
+* **Model-specific preprocessed inputs:**
+
+  * **`vEMDiffuse-i`:** 2D slice folders `./kidney_data/vemdiffuse/train/{0..49999}/{0..11}.tif` (for `vEMDiffuseTrainingDatasetPatches`) and 6× Z-downsampled 2D slice folders `./kidney_data/vemdiffuse/test/test_{0..4}/` (for `vEM_test_pre.recon_pre`).
+
+  * **`3D-SRU-Net`:** Directly uses the 3D TIFFs in `./kidney_data/raw/train/{0..49999}.tif` for training (`KidneySRUData`) and the 6× Z-downsampled 3D TIFFs in `./kidney_data/test_downsampled_6x/test_{0..4}.tif` for testing.
+
+  * **`CARE`:** 6× Z-downsampled anisotropic 3D TIFFs (`8 nm × 8 nm × 48 nm`) in `./kidney_data/care/train/{0..49999}.tif` for training and `./kidney_data/test_downsampled_6x/test_{0..4}.tif` for testing.
 
 *(You can also run `--stage download` and `--stage preprocess --models vemdiffuse srunet care` separately.)*
 
-### Step 2: Model Training
+#### Step 2: Model Training
 
 Train each method on the prepared training set with a 6× axial subsampling factor:
 
-- **vEMDiffuse-i**:
-  Set `datasets.train.which_dataset.name` in `config/vEMDiffuse-i.json` to `["data.dataset", "vEMDiffuseTrainingDatasetPatches"]` (for subvolume folders), then run:
-  ```bash
-  python run.py -c config/vEMDiffuse-i.json -b 16 --gpu 0,1,2,3 --port 20022 --path ./kidney_data/vemdiffuse/train -z 6 --lr 5e-5
-  ```
-  *(For the unsupervised `vEMDiffuse-a` comparison in Supplementary Fig. 23, preprocess with `vEMa_pre.py` and train using `config/vEMDiffuse-a.json` as described in the vEMDiffuse section above.)*
+* **`vEMDiffuse-i`:** Set `datasets.train.which_dataset.name` in `config/vEMDiffuse-i.json` to `["data.dataset", "vEMDiffuseTrainingDatasetPatches"]` (for subvolume folders), then run:
 
-- **3D-SRU-Net**:
-  Use our PyTorch implementation in [`./3D-SR-Unet`](https://github.com/Luchixiang/EMDiffuse/tree/master/3D-SR-Unet). Update `data_root` in `3D-SR-Unet/main.py` to `./kidney_data/raw/train` (and update `range(2000)` in `3D-SR-Unet/data.py` to `range(50000)` to load all 50,000 subvolumes), then run:
-  ```bash
-  python 3D-SR-Unet/main.py --b 16 --epoch 100 --lr 1e-4 --gpus 0,1,2,3 --output ./experiments/3D-SR-Unet
-  ```
+```bash
+python run.py -c config/vEMDiffuse-i.json -b 16 --gpu 0,1,2,3 --port 20022 --path ./kidney_data/vemdiffuse/train -z 6 --lr 5e-5
+```
 
-- **CARE**:
-  Install and train CARE using the official [CSBDeep](https://github.com/CSBDeep/CSBDeep) GitHub repository (3D isotropic reconstruction pipeline) on the 6× Z-downsampled training volumes in `./kidney_data/care/train`. Apply the official anisotropic transform with `subsample = 6` and the PSF kernel fixed to `1` (network depth `2`, MAE loss, initial learning rate `4e-4`).
+*(For the unsupervised `vEMDiffuse-a` comparison in Supplementary Fig. 23, preprocess with `vEMa_pre.py` and train using `config/vEMDiffuse-a.json` as described in the `vEMDiffuse` section above.)*
 
-### Step 3: Downsample Test Set (6×) and Evaluate
+* **`3D-SRU-Net`:** Use our PyTorch implementation in [`./3D-SR-Unet`](https://github.com/Luchixiang/EMDiffuse/tree/master/3D-SR-Unet). Update `data_root` in `3D-SR-Unet/main.py` to `./kidney_data/raw/train` (and update `range(2000)` in `3D-SR-Unet/data.py` to `range(50000)` to load all 50,000 subvolumes), then run:
 
-1. **Downsample the test volumes**: `prepare_kidney_audit_data.py` already downsamples each of the 5 isotropic test volumes (8 nm × 8 nm × 8 nm) by **6× along the Z-axis** (`subvol[::6, :, :]`), changing the Z pixel size from **8 nm to 48 nm** (`8 nm × 8 nm × 48 nm` anisotropic input).
-2. **Inference and evaluation**: Run inference with the trained **vEMDiffuse-i**, **3D-SRU-Net**, and **CARE** models on the 6× downsampled anisotropic test volumes to reconstruct 8 nm isotropic volumes, and evaluate against the original 8 nm isotropic ground truth (`./kidney_data/raw/test/test_{0..4}.tif`) using LPIPS, FSIM, and resolution ratio. For example, to test `vEMDiffuse-i` on `test_0`:
+```bash
+python 3D-SR-Unet/main.py --b 16 --epoch 100 --lr 1e-4 --gpus 0,1,2,3 --output ./experiments/3D-SR-Unet
+```
+
+* **`CARE`:** Install and train `CARE` using the official [CSBDeep](https://github.com/CSBDeep/CSBDeep) GitHub repository (3D isotropic reconstruction pipeline) on the 6× Z-downsampled training volumes in `./kidney_data/care/train`. Apply the official anisotropic transform with `subsample = 6` and the PSF kernel fixed to `1` (network depth `2`, MAE loss, initial learning rate `4e-4`).
+
+#### Step 3: Downsample Test Set (6×), Run Inference, and Evaluate
+
+1. **Downsample the test volumes:** `prepare_kidney_audit_data.py` downsamples each of the 5 isotropic test volumes (`8 nm × 8 nm × 8 nm`) by 6× along the Z-axis (`subvol[::6, :, :]`), changing the Z voxel size from `8 nm` to `48 nm` (`8 nm × 8 nm × 48 nm` anisotropic input).
+
+2. **Inference and quantitative evaluation:** Run inference with the trained `vEMDiffuse-i`, `vEMDiffuse-a`, `3D-SRU-Net`, and `CARE` models (alongside `ITK-cubic` interpolation) on the 6× downsampled anisotropic test volumes to reconstruct `8 nm` isotropic volumes, and evaluate against the `8 nm` isotropic ground truth (`./kidney_data/raw/test/test_{0..4}.tif`) using LPIPS, FSIM, and resolution ratio. For example, to run `vEMDiffuse-i` inference on `test_0`:
+
+```bash
+python run.py -p test -c config/vEMDiffuse-i.json --gpu 0 -b 16 --path ./kidney_data/vemdiffuse/test/test_0 -z 6 --resume ./experiments/vEMDiffuse-i/best --mean 1 --step 200
+```
+
+### Reproducing the Supplementary Fig. 20b–c Uncertainty Analysis (`jrc_mus-liver`)
+
+To reproduce the reliability and uncertainty quantification across axial resolutions from `48 nm` to `96 nm` on the OpenOrganelle mouse liver dataset (`jrc_mus-liver`, `8 nm × 8 nm × 8 nm`, [DOI: 10.25378/janelia.16913047.v1](https://doi.org/10.25378/janelia.16913047.v1)):
+
+1. **Train `vEMDiffuse-i` with different Z-step subsampling factors (`-z` from `6` to `12`):**
+   Train separate `vEMDiffuse-i` models for axial subsampling factors `z ∈ {6, 7, 8, 9, 12}` (corresponding to `48, 56, 64, 72, 96 nm` axial resolutions):
+
    ```bash
-   python run.py -p test -c config/vEMDiffuse-i.json --gpu 0 -b 16 --path ./kidney_data/vemdiffuse/test/test_0 -z 6 --resume ./experiments/vEMDiffuse-i/best --mean 1 --step 200
+   for z in 6 7 8 9 12; do
+     python run.py -c config/vEMDiffuse-i.json -b 16 --gpu 0,1,2,3 --port 20022 --path ./liver_train -z ${z} --lr 5e-5
+   done
+   ```
+
+2. **Run multiple stochastic diffusion samples during testing:**
+   Downsample the held-out isotropic liver test volume along Z by each factor `z`, and run `vEMDiffuse-i` inference with multiple independent stochastic runs (e.g., `--mean 2` or higher, as each individual run output is saved):
+
+   ```bash
+   python run.py -p test -c config/vEMDiffuse-i.json --gpu 0 -b 16 --path ./liver_test_z${z}/ -z ${z} --resume ./experiments/vEMDiffuse-i_z${z}/best --mean 2 --step 200
+   ```
+
+3. **Compute slice-wise uncertainty (99th percentile of cross-run standard deviation) and FSIM:**
+   Normalize each reconstructed slice from each stochastic run to `[0, 1]`, compute the pixel-wise standard deviation across runs, and take the **99th percentile** of the standard deviation map as the slice's uncertainty value (Supplementary Fig. 20b). Evaluate FSIM between the reconstructed slice and the `8 nm` isotropic ground truth (Supplementary Fig. 20c).
+
+   ```python
+   import numpy as np
+   
+   # runs: list of 2D reconstructed slices (uint8) from different stochastic runs for the same input
+   norm_runs = np.stack(runs, axis=0).astype(np.float32) / 255.0  # normalize to [0, 1]
+   pixel_std = np.std(norm_runs, axis=0)                          # pixel-wise std across runs
+   uncertainty = float(np.percentile(pixel_std, 99))              # 99th percentile as uncertainty
    ```
