@@ -18,7 +18,7 @@ def train_distributed(args):
     model = SRUNet(up_scale=6).cuda()
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
     criterion = CubicWeightedPSNRLoss().cuda()
-    dataset_train = KidneySRUData(data_root='/data/cxlu/srunet_liver_training_large/srunet_training')
+    dataset_train = KidneySRUData(data_root=args.data_root)
     data_len = len(dataset_train)
     valid_len = int(data_len * 0.1)
     data_len -= valid_len
@@ -46,6 +46,7 @@ def subset_split(dataset, lengths, generator):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Self Training benchmark')
+    parser.add_argument('--data_root', default='./kidney_data/raw/train', type=str, help='training data directory')
     parser.add_argument('--b', default=16, type=int, help='batch size')
     parser.add_argument('--epoch', default=100, type=int, help='epochs to train')
     parser.add_argument('--lr', default=1e-4, type=float, help='learning rate')

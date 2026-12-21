@@ -54,8 +54,9 @@ class KidneySRUData(data.Dataset):
         return img, gt, img_up
 
     def read_dataset(self, data_root):
-        volume_list = []
-        for i in range(2000):
-            if os.path.exists(os.path.join(data_root, str(i) + '.tif')):
-                volume_list.append(os.path.join(data_root, str(i) + '.tif'))
-        return volume_list
+        files = [
+            f for f in os.listdir(data_root)
+            if f.endswith('.tif') or f.endswith('.tiff')
+        ]
+        files.sort(key=lambda f: (0, int(os.path.splitext(f)[0])) if os.path.splitext(f)[0].isdigit() else (1, f))
+        return [os.path.join(data_root, f) for f in files]

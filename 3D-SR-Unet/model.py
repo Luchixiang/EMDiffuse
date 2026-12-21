@@ -111,11 +111,12 @@ class SRUNet(nn.Module):
 if __name__ == '__main__':
     model = SRUNet(up_scale=6)
 
-    test_gt = torch.rand((1, 1, 16, 128, 128))
+    test_gt = torch.rand((1, 1, 96, 128, 128))
     test_input = torch.rand((1, 1, 16, 128, 128))
+    test_up = torch.rand((1, 1, 96, 128, 128))
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)
     test_out = model(test_input)
     loss_function = CubicWeightedPSNRLoss()
-    loss = loss_function(test_input, test_gt)
+    loss = loss_function(test_up, test_out, test_gt)
     optimizer.zero_grad()
     loss.backward()

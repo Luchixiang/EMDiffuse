@@ -247,7 +247,7 @@ All evaluation image sets (`256 × 256` 8-bit TIFF, `n = 1,000` slices per condi
 | **Supplementary Fig. 20b–c** | `supp_20_raw_image.zip` | OpenOrganelle mouse liver (`jrc_mus-liver`) | `vEMDiffuse-i` from `48, 56, 64, 72, 96 nm` axial resolutions | FSIM (panel b), Uncertainty (panel c) (`n = 1,000` slices/resolution) |
 | **Supplementary Fig. 23c** | `Supplementary_Fig23_Kidney.zip` | OpenOrganelle mouse kidney (`jrc_mus-kidney`) | `ITK-cubic` interpolation, `CARE`, `vEMDiffuse-a` | Resolution ratio, FSIM, LPIPS (`n = 1,000` slices/method) |
 
-The `vEMDiffuse-i`, `vEMDiffuse-a`, and ground-truth (`GT`) test reconstructions were retrieved from our original 2023 project archives, while the baseline reconstructions (`ITK-cubic` interpolation, `3D-SRU-Net`, and `CARE`) on the `jrc_mus-kidney` test regions were regenerated using our publicly released baseline code (`./3D-SR-Unet` and `CSBDeep/CARE`) and the hyperparameters documented in the Supplementary Information. Direct per-slice evaluation across all conditions reproduces the same metric rankings, trends, and conclusions reported in the paper.
+The `vEMDiffuse-i`, `vEMDiffuse-a`, and ground-truth (`GT`) test reconstructions were retrieved from our original 2023 project archives, while the baseline reconstructions (`ITK-cubic` interpolation, `3D-SRU-Net`, and `CARE`) on the `jrc_mus-kidney` test regions were regenerated using our publicly released baseline code (`./3D-SR-Unet` and `CSBDeep/CARE`) and the hyperparameters documented in the Supplementary Information (note: minor parameter and validation-loop bugs in `./3D-SR-Unet` have been fixed). Direct per-slice evaluation across all conditions reproduces the same metric rankings, trends, and conclusions reported in the paper.
 
 ### Updated Quantitative Panels
 
@@ -304,10 +304,10 @@ python run.py -c config/vEMDiffuse-i.json -b 16 --gpu 0,1,2,3 --port 20022 --pat
 
 *(For the unsupervised `vEMDiffuse-a` comparison in Supplementary Fig. 23, preprocess with `vEMa_pre.py` and train using `config/vEMDiffuse-a.json` as described in the `vEMDiffuse` section above.)*
 
-* **`3D-SRU-Net`:** Use our PyTorch implementation in [`./3D-SR-Unet`](https://github.com/Luchixiang/EMDiffuse/tree/master/3D-SR-Unet). Update `data_root` in `3D-SR-Unet/main.py` to `./kidney_data/raw/train` (and update `range(2000)` in `3D-SR-Unet/data.py` to `range(50000)` to load all 50,000 subvolumes), then run:
+* **`3D-SRU-Net`:** Use our PyTorch implementation in [`./3D-SR-Unet`](https://github.com/Luchixiang/EMDiffuse/tree/master/3D-SR-Unet):
 
 ```bash
-python 3D-SR-Unet/main.py --b 16 --epoch 100 --lr 1e-4 --gpus 0,1,2,3 --output ./experiments/3D-SR-Unet
+python 3D-SR-Unet/main.py --data_root ./kidney_data/raw/train --b 16 --epoch 100 --lr 1e-4 --gpus 0,1,2,3 --output ./experiments/3D-SR-Unet
 ```
 
 * **`CARE`:** Install and train `CARE` using the official [CSBDeep](https://github.com/CSBDeep/CSBDeep) GitHub repository (3D isotropic reconstruction pipeline) on the 6× Z-downsampled training volumes in `./kidney_data/care/train`. Apply the official anisotropic transform with `subsample = 6` and the PSF kernel fixed to `1` (network depth `2`, MAE loss, initial learning rate `4e-4`).
@@ -335,12 +335,15 @@ To reproduce the reliability and uncertainty quantification across axial resolut
    done
    ```
 
-2. **Run multiple stochastic diffusion samples during testing:**
-   Downsample the held-out isotropic liver test volume along Z by each factor `z`, and run `vEMDiffuse-i` inference with multiple independent stochastic runs (e.g., `--mean 2` or higher, as each individual run output is saved):
+2. **Run `K = 4` independent stochastic diffusion runs (`--mean 1`) during testing:**
+   Run inference **`K = 4` independent times** (`run0`–`run3`) with **`--mean 1`** (`seed: -1` in `config/vEMDiffuse-i.json` keeps sampling stochastic across runs; each launch writes its single-run `Out_` slices to a separate timestamped `./experiments/test_vEMDiffuse-i_<timestamp>/results/` folder):
 
    ```bash
-   python run.py -p test -c config/vEMDiffuse-i.json --gpu 0 -b 16 --path ./liver_test_z${z}/ -z ${z} --resume ./experiments/vEMDiffuse-i_z${z}/best --mean 2 --step 200
+   for run in 0 1 2 3; do
+     python run.py -p test -c config/vEMDiffuse-i.json --gpu 0 -b 16 --path ./liver_test_z${z}/ -z ${z} --resume ./experiments/vEMDiffuse-i_z${z}/best --mean 1 --step 200
+     sleep 2
+   done
    ```
 
-3. **Compute slice-wise uncertainty (99th percentile of cross-run standard deviation):**
-   Normalize each reconstructed slice from each stochastic run by dividing 255 (already volume-wise min-max norm), compute the pixel-wise standard deviation across runs, and take the **99th percentile** of the standard deviation map as the slice's uncertainty value (Supplementary Fig. 20c). 
+3. **Compute slice-wise uncertainty (99th percentile of cross-run standard deviation across `K = 4` runs):**
+   Normalize each reconstructed slice from each of the `K = 4` stochastic runs (`run0`–`run3`) by dividing by 255 (already volume-wise min-max normalized), compute the pixel-wise standard deviation across the 4 runs, and take the **99th percentile** of the standard deviation map as the slice's uncertainty value (Supplementary Fig. 20c).

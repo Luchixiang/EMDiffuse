@@ -13,9 +13,8 @@ def train_cnn(optimizer, model, train_generator, valid_generator, criterion, arg
 
     tb_logger = SummaryWriter(log_dir=args.output)
     print(n_iteration_per_epoch)
-    step_size = 100  # Apply adjustment every 10 epochs
-    lr_initial = 1e-4
-    lambda_lr = lambda step: lr_initial * ((step // step_size + 1) ** 0.5) if step > 0 else lr_initial
+    step_size = 100  # Apply adjustment every 100 iterations
+    lambda_lr = lambda step: ((step // step_size + 1) ** -0.5) if step > 0 else 1.0
     scheduler = LambdaLR(optimizer, lambda_lr)
     train_losses = []
     valid_losses_l1 = []
@@ -39,7 +38,7 @@ def train_cnn(optimizer, model, train_generator, valid_generator, criterion, arg
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
-            scheduler.step(epoch * n_iteration_per_epoch + iteration)
+            scheduler.step()
             train_losses.append(round(loss.item(), 2))
             if (iteration + 1) % 20 == 0:
                 print('Epoch [{}/{}], iteration {}, l1oss:{:.6f}, {:.6f} ,learning rate{:.6f}'
@@ -50,11 +49,12 @@ def train_cnn(optimizer, model, train_generator, valid_generator, criterion, arg
         with torch.no_grad():
             model.eval()
             print("validating....")
-            for i, (image, gt, _) in enumerate(valid_generator):
+            for i, (image, gt, img_upsampled) in enumerate(valid_generator):
                 image_scale = image.cuda(non_blocking=True).float()
                 gt_scale = gt.cuda(non_blocking=True).float()
+                up_scale = img_upsampled.cuda(non_blocking=True).float()
                 pred = model(image_scale)
-                loss = criterion(pred, gt_scale)
+                loss = criterion(up_scale, pred, gt_scale)
                 valid_losses_l1.append(loss.sum().item())
         # logging
         train_loss = np.average(train_losses)
@@ -65,7 +65,7 @@ def train_cnn(optimizer, model, train_generator, valid_generator, criterion, arg
         print("Epoch {}, validation loss is {:.4f}, training loss is {:.4f}".format(epoch + 1, valid_loss,
                                                                                     train_loss))
         train_losses = []
-        valid_losses = []
+        valid_losses_l1 = []
 
         if valid_loss < best_loss:
             print("Validation loss decreases from {:.4f} to {:.4f}".format(best_loss, valid_loss))
