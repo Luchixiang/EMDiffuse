@@ -343,4 +343,4 @@ To reproduce the reliability and uncertainty quantification across axial resolut
    ```
 
 3. **Compute slice-wise uncertainty (99th percentile of cross-run standard deviation):**
-   Normalize each reconstructed slice from each stochastic run to `[0, 1]`, compute the pixel-wise standard deviation across runs, and take the **99th percentile** of the standard deviation map as the slice's uncertainty value (Supplementary Fig. 20c). 
+   Normalize each reconstructed slice from each stochastic run by dividing 255 (already volume-wise min-max norm), compute the pixel-wise standard deviation across runs, and take the **99th percentile** of the standard deviation map as the slice's uncertainty value (Supplementary Fig. 20c). 
