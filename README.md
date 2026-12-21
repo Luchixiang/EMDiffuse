@@ -342,14 +342,5 @@ To reproduce the reliability and uncertainty quantification across axial resolut
    python run.py -p test -c config/vEMDiffuse-i.json --gpu 0 -b 16 --path ./liver_test_z${z}/ -z ${z} --resume ./experiments/vEMDiffuse-i_z${z}/best --mean 2 --step 200
    ```
 
-3. **Compute slice-wise uncertainty (99th percentile of cross-run standard deviation) and FSIM:**
-   Normalize each reconstructed slice from each stochastic run to `[0, 1]`, compute the pixel-wise standard deviation across runs, and take the **99th percentile** of the standard deviation map as the slice's uncertainty value (Supplementary Fig. 20b). Evaluate FSIM between the reconstructed slice and the `8 nm` isotropic ground truth (Supplementary Fig. 20c).
-
-   ```python
-   import numpy as np
-   
-   # runs: list of 2D reconstructed slices (uint8) from different stochastic runs for the same input
-   norm_runs = np.stack(runs, axis=0).astype(np.float32) / 255.0  # normalize to [0, 1]
-   pixel_std = np.std(norm_runs, axis=0)                          # pixel-wise std across runs
-   uncertainty = float(np.percentile(pixel_std, 99))              # 99th percentile as uncertainty
-   ```
+3. **Compute slice-wise uncertainty (99th percentile of cross-run standard deviation):**
+   Normalize each reconstructed slice from each stochastic run to `[0, 1]`, compute the pixel-wise standard deviation across runs, and take the **99th percentile** of the standard deviation map as the slice's uncertainty value (Supplementary Fig. 20b). 
